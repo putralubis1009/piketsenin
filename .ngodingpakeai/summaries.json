@@ -27,7 +27,15 @@
     "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi realtime dua arah ke InsForge PostgreSQL Cloud dan retensi otomatis 24 jam untuk laporan."
   },
   "src/components/AdminPanel.jsx": {
-    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis dengan sinkronisasi instan ke InsForge Cloud dan integrasi Telegram Bot."
+    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis dengan sub-tab scrollable responsif dan sinkronisasi instan ke InsForge Cloud.",
+    "sections": [
+      {
+        "symbol": "AdminPanel",
+        "startLine": 35,
+        "endLine": 650,
+        "summary": "Panel admin komprehensif dengan navigasi sub-tab yang mulus di perangkat mobile."
+      }
+    ]
   },
   "src/components/AttendanceList.jsx": {
     "summary": "Komponen galeri dokumentasi foto kehadiran piket dan riwayat absensi terverifikasi."
@@ -36,27 +44,27 @@
     "summary": "Modal dialog interaktif untuk mencentang anggota hadir piket, memilih lantai, upload bukti foto, dan trigger efek selebrasi confetti."
   },
   "src/components/HomeMondayPiket.jsx": {
-    "summary": "Halaman beranda utama dengan form pengisian piket fleksibel per anggota, live jam lokal realtime yang bersih dan presisi, kalkulasi progres persentase per lantai (0%, 50%, 100%), auto-compression foto (maks 3), dan notifikasi Telegram terintegrasi.",
-    "sections": [
-      {
-        "symbol": "getFloorProgress",
-        "startLine": 180,
-        "endLine": 225,
-        "summary": "Menghitung persentase progres lantai (50% jika 1 orang dari pasangan piket selesai, 100% jika keduanya selesai)."
-      }
-    ]
+    "summary": "Halaman beranda utama dengan form pengisian piket fleksibel per anggota, live jam lokal realtime, kalkulasi progres persentase per lantai (0%, 50%, 100%), auto-compression foto (maks 3), dan notifikasi Telegram terintegrasi."
   },
   "src/components/Navbar.jsx": {
-    "summary": "Komponen navigasi responsif yang dilengkapi Top Header Bar untuk desktop dan Sticky Bottom Navigation Bar khusus perangkat mobile agar mudah berpindah tab."
+    "summary": "Komponen navigasi responsif yang dilengkapi Top Header Bar untuk desktop dan Sticky Bottom Navigation Bar dengan safe-area padding untuk layar HP modern."
   },
   "src/components/ReportRecap.jsx": {
-    "summary": "Komponen laporan dan rekap kehadiran piket dengan tombol aksi hapus yang dilindungi kata sandi admin (admin220320), thumbnail multi-foto, filter, dan ekspor CSV."
+    "summary": "Komponen laporan dan rekap kehadiran piket dengan tabel desktop dan tampilan kartu modern khusus layar HP (mobile card list), penghapusan berpassword, dan ekspor CSV.",
+    "sections": [
+      {
+        "symbol": "ReportRecap",
+        "startLine": 25,
+        "endLine": 520,
+        "summary": "Komponen laporan kehadiran dengan dukungan tabel desktop dan kartu mobile."
+      }
+    ]
   },
   "src/components/ScheduleWeekly.jsx": {
     "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dengan status progres 50% vs 100% dan jam shift 10:00-11:30 & 22:00-23:30 WIB."
   },
   "src/index.css": {
-    "summary": "Design system bertema dark glassmorphism modern dengan media query responsif mobile, sticky bottom nav bar, dan optimasi touch target perangkat HP."
+    "summary": "Design system bertema dark glassmorphism modern dengan media query responsif mobile, sticky bottom nav bar, peralihan otomatis tabel ke kartu di HP, dan penyesuaian safe area."
   },
   "src/main.jsx": {
     "summary": "Titik masuk utama React DOM untuk merender aplikasi Piket Mingguan ke root container."
