@@ -104,7 +104,7 @@ button, input, select, textarea {
 .app-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 3rem 1rem;
+  padding: 1.25rem 1rem 3rem 1rem;
 }
 
 .badge {
@@ -156,6 +156,7 @@ button, input, select, textarea {
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   text-decoration: none;
+  min-height: 38px;
 }
 
 .btn-primary {
@@ -201,6 +202,7 @@ button, input, select, textarea {
   color: var(--text-primary);
   font-size: 0.875rem;
   transition: all 0.2s ease;
+  min-height: 40px;
 }
 
 .input-field:focus, .select-field:focus {
@@ -219,15 +221,66 @@ button, input, select, textarea {
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Responsive grid */
-.grid-cols-week {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
+/* Navigation Visibility */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
 }
 
-@media (min-width: 1024px) {
-  .grid-cols-week {
-    grid-template-columns: repeat(7, 1fr);
+.desktop-nav {
+  display: flex;
+}
+
+/* ========================================================================= */
+/* MOBILE RESPONSIVE MEDIA QUERIES (<= 768px)                                */
+/* ========================================================================= */
+@media (max-width: 768px) {
+  .app-container {
+    padding: 0.75rem 0.65rem 5.5rem 0.65rem !important;
+  }
+
+  /* Show Bottom App Bar on Mobile */
+  .mobile-bottom-nav {
+    display: block !important;
+  }
+
+  /* Hide Desktop Horizontal Navigation on Mobile to prevent clutter */
+  .desktop-nav {
+    display: none !important;
+  }
+
+  /* Compact glass panels */
+  .glass-panel {
+    padding: 1.15rem !important;
+    border-radius: 14px !important;
+  }
+
+  /* Form & Action Buttons touch target */
+  .btn {
+    min-height: 44px !important;
+    font-size: 0.9rem !important;
+  }
+
+  .input-field, .select-field {
+    min-height: 44px !important;
+    font-size: 0.95rem !important;
+  }
+
+  /* Main Title size */
+  h1 {
+    font-size: 1.15rem !important;
+  }
+
+  h2 {
+    font-size: 1.25rem !important;
+  }
+
+  /* Sticky Header on mobile */
+  .main-navbar {
+    padding: 0.85rem 1rem !important;
   }
 }
