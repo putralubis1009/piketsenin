@@ -1,0 +1,95 @@
+{
+  ".ngodingpakeaiignore": {
+    "summary": "Daftar konfigurasi berkas dan folder yang diabaikan dari sinkronisasi NgodingPakeAI."
+  },
+  "AGENTS.md": {
+    "summary": "Instruksi dan aturan integrasi sinkronisasi codebase serta agent memory untuk NgodingPakeAI."
+  },
+  "index.html": {
+    "summary": "Halaman HTML utama aplikasi Piket Mingguan dengan konfigurasi Google Fonts dan viewport responsif."
+  },
+  "package-lock.json": {
+    "summary": "Lockfile dependency NPM untuk versi deterministik library frontend."
+  },
+  "package.json": {
+    "summary": "Manifest proyek npm yang berisi konfigurasi Vite, React 18, lucide-react, dan canvas-confetti."
+  },
+  "public/_redirects": {
+    "summary": "Konfigurasi redirect SPA untuk deployment di Netlify dan Cloudflare Pages."
+  },
+  "src/App.jsx": {
+    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi data master default untuk perangkat baru dan handler penghapusan laporan terproteksi.",
+    "sections": [
+      {
+        "symbol": "App",
+        "startLine": 14,
+        "endLine": 140,
+        "summary": "Root komponen aplikasi dengan data master fallback dan interval pembersihan 24 jam."
+      }
+    ]
+  },
+  "src/components/AdminPanel.jsx": {
+    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis, dan Template Google Apps Script untuk pengiriman album foto gabungan (sendMediaGroup) dengan 1 caption ke Telegram Bot."
+  },
+  "src/components/AttendanceList.jsx": {
+    "summary": "Komponen galeri dokumentasi foto kehadiran piket dan riwayat absensi terverifikasi."
+  },
+  "src/components/AttendanceModal.jsx": {
+    "summary": "Modal dialog interaktif untuk mencentang anggota hadir piket, memilih lantai, upload bukti foto, dan trigger efek selebrasi confetti."
+  },
+  "src/components/HomeMondayPiket.jsx": {
+    "summary": "Halaman beranda utama dengan form lengkap pengisian piket hari Senin, jam realtime, auto-compression foto untuk pengiriman cepat ke Telegram bot, checklist anggota, dan status per lantai."
+  },
+  "src/components/Navbar.jsx": {
+    "summary": "Komponen navigasi atas dengan branding Piket Hari Senin, jam realtime lokal live detik di header, tab Form Piket Utama, Daftar Penugasan, Laporan, dan Panel Pengelola terproteksi lock icon."
+  },
+  "src/components/ReportRecap.jsx": {
+    "summary": "Komponen laporan dan rekap kehadiran piket dengan tombol aksi hapus yang dilindungi kata sandi admin (admin220320), thumbnail multi-foto, filter, dan ekspor CSV."
+  },
+  "src/components/ScheduleWeekly.jsx": {
+    "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dan jam shift 10:00-11:30 & 22:00-23:30 WIB."
+  },
+  "src/index.css": {
+    "summary": "Design system bertema dark glassmorphism modern dengan palet warna Indigo-Cyan, typography Plus Jakarta Sans, dan utilitas responsif."
+  },
+  "src/main.jsx": {
+    "summary": "Titik masuk utama React DOM untuk merender aplikasi Piket Mingguan ke root container."
+  },
+  "src/mockData.js": {
+    "summary": "Data master awal aplikasi (4 lantai, 8 anggota tim, 3 tugas SOP) yang menjadi default saat website di-hosting dan dibuka pertama kali di perangkat anggota.",
+    "sections": [
+      {
+        "symbol": "INITIAL_ROOMS",
+        "startLine": 3,
+        "endLine": 35,
+        "summary": "Daftar lantai awal untuk inisialisasi awal aplikasi."
+      }
+    ]
+  },
+  "src/utils/auth.js": {
+    "summary": "Modul verifikasi kata sandi admin menggunakan algoritma kriptografi SHA-256 Web Crypto API yang aman dan anti-inspect."
+  },
+  "src/utils/scheduleRolling.js": {
+    "summary": "Algoritma pembagian rolingan pasangan (1-2 orang per lantai) dan fungsi rotasi otomatis dengan jadwal shift 10:00-11:30 & 22:00-23:30 WIB."
+  },
+  "src/utils/storage.js": {
+    "summary": "Utilitas penyimpanan lokal (LocalStorage) dengan fungsi purge otomatis untuk data laporan kehadiran yang melewati batas 1x24 jam."
+  },
+  "src/utils/webhook.js": {
+    "summary": "Layanan pengiriman payload data piket secara asinkron ke URL Webhook Google Apps Script untuk diteruskan otomatis ke Telegram Bot."
+  },
+  "vercel.json": {
+    "summary": "Konfigurasi routing rewrites SPA untuk deployment instan di platform Vercel."
+  },
+  "vite.config.js": {
+    "summary": "Konfigurasi Vite dengan base relative './' dan build output siap hosting di semua platform.",
+    "sections": [
+      {
+        "symbol": "defineConfig",
+        "startLine": 4,
+        "endLine": 14,
+        "summary": "Konfigurasi vite bundler dengan relative base path."
+      }
+    ]
+  }
+}
