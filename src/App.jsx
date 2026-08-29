@@ -18,16 +18,48 @@ import {
   INITIAL_SCHEDULES, 
   INITIAL_ATTENDANCES 
 } from './mockData';
+import {
+  fetchRoomsCloud,
+  fetchUsersCloud,
+  fetchTasksCloud,
+  fetchSchedulesCloud,
+  fetchAttendancesCloud,
+  addAttendanceCloud,
+  deleteAttendanceCloud
+} from './utils/insforge';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
 
-  // Persistent States from localStorage (with master fallback on clean mobile devices)
+  // Persistent States from localStorage (with master fallback)
   const [rooms, setRooms] = useState(() => loadFromStorage(STORAGE_KEYS.ROOMS, INITIAL_ROOMS));
   const [tasks, setTasks] = useState(() => loadFromStorage(STORAGE_KEYS.TASKS, INITIAL_TASKS));
   const [users, setUsers] = useState(() => loadFromStorage(STORAGE_KEYS.USERS, INITIAL_USERS));
   const [schedules, setSchedules] = useState(() => loadFromStorage(STORAGE_KEYS.SCHEDULES, INITIAL_SCHEDULES));
   const [attendances, setAttendances] = useState(() => loadFromStorage(STORAGE_KEYS.ATTENDANCES, INITIAL_ATTENDANCES));
+
+  // Sync from InsForge Cloud on app load
+  useEffect(() => {
+    async function syncFromCloud() {
+      try {
+        const [cloudRooms, cloudUsers, cloudTasks, cloudSchedules, cloudAttendances] = await Promise.all([
+          fetchRoomsCloud(),
+          fetchUsersCloud(),
+          fetchTasksCloud(),
+          fetchSchedulesCloud(),
+          fetchAttendancesCloud()
+        ]);
+        if (cloudRooms && cloudRooms.length > 0) setRooms(cloudRooms);
+        if (cloudUsers && cloudUsers.length > 0) setUsers(cloudUsers);
+        if (cloudTasks && cloudTasks.length > 0) setTasks(cloudTasks);
+        if (cloudSchedules && cloudSchedules.length > 0) setSchedules(cloudSchedules);
+        if (cloudAttendances) setAttendances(cloudAttendances);
+      } catch (err) {
+        console.warn('InsForge initial sync fallback to local:', err);
+      }
+    }
+    syncFromCloud();
+  }, []);
 
   // Auto-clean expired attendances (older than 24h) periodically
   useEffect(() => {
@@ -74,6 +106,9 @@ export default function App() {
         return s;
       }));
     }
+
+    // Sync to InsForge PostgreSQL cloud
+    addAttendanceCloud(newRecord).catch(err => console.error('Cloud add attendance error:', err));
   };
 
   // Handle delete attendance record
@@ -93,6 +128,9 @@ export default function App() {
         }));
       }
     }
+
+    // Sync deletion to InsForge PostgreSQL cloud
+    deleteAttendanceCloud(attId, target?.room_id).catch(err => console.error('Cloud delete attendance error:', err));
   };
 
   // Reset to empty / clean state (only when explicitly triggered by admin)

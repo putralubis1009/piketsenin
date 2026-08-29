@@ -34,6 +34,17 @@ import { rotateMondaySchedules, generateMondayRollingSchedules } from '../utils/
 import { verifyAdminPassword, isUserAdminAuthenticated, setAdminAuthenticated, clearAdminAuthentication } from '../utils/auth';
 import { getWebhookUrl, saveWebhookUrl } from '../utils/storage';
 import { sendTestNotification } from '../utils/webhook';
+import {
+  addRoomCloud,
+  updateRoomCloud,
+  deleteRoomCloud,
+  addUserCloud,
+  deleteUserCloud,
+  addTaskCloud,
+  updateTaskCloud,
+  deleteTaskCloud,
+  saveSchedulesCloud
+} from '../utils/insforge';
 
 export default function AdminPanel({ 
   rooms, 
@@ -259,17 +270,18 @@ export default function AdminPanel({
       return;
     }
 
+    let updatedSchedules;
     const existingIndex = schedules.findIndex(s => s.room_id === roomId);
     if (existingIndex >= 0) {
-      const updated = [...schedules];
-      updated[existingIndex] = {
-        ...updated[existingIndex],
+      updatedSchedules = [...schedules];
+      updatedSchedules[existingIndex] = {
+        ...updatedSchedules[existingIndex],
         user_ids: pairSelectedUserIds,
         shift: '10:00 - 11:30 & 22:00 - 23:30 WIB'
       };
-      setSchedules(updated);
+      setSchedules(updatedSchedules);
     } else {
-      setSchedules([
+      updatedSchedules = [
         ...schedules,
         {
           id: `s-senin-${roomId}`,
@@ -280,9 +292,11 @@ export default function AdminPanel({
           shift: '10:00 - 11:30 & 22:00 - 23:30 WIB',
           status: 'pending'
         }
-      ]);
+      ];
+      setSchedules(updatedSchedules);
     }
 
+    saveSchedulesCloud(updatedSchedules).catch(err => console.error('Cloud save schedules error:', err));
     setEditingScheduleRoomId(null);
     showToast('✓ Pasangan petugas lantai berhasil disimpan!');
   };
@@ -297,6 +311,7 @@ export default function AdminPanel({
     }
     const rotated = rotateMondaySchedules(schedules, rooms);
     setSchedules(rotated);
+    saveSchedulesCloud(rotated).catch(err => console.error('Cloud save schedules error:', err));
     showToast('🔄 Berhasil merotasi pasangan piket ke lantai berikutnya untuk Senin depan!');
   };
 
@@ -317,6 +332,7 @@ export default function AdminPanel({
     });
 
     setSchedules(generated);
+    saveSchedulesCloud(generated).catch(err => console.error('Cloud save schedules error:', err));
     showToast(`⚡ Berhasil generate jadwal rolingan untuk ${rooms.length} lantai dan ${activeUsers.length} anggota!`);
   };
 
@@ -338,7 +354,7 @@ export default function AdminPanel({
     setRooms([...rooms, newRoom]);
 
     const availableUsers = users.filter(u => u.is_active);
-    setSchedules([
+    const updatedSchedules = [
       ...schedules,
       {
         id: `s-senin-${newRoom.id}`,
@@ -349,7 +365,12 @@ export default function AdminPanel({
         shift: '10:00 - 11:30 & 22:00 - 23:30 WIB',
         status: 'pending'
       }
-    ]);
+    ];
+    setSchedules(updatedSchedules);
+
+    // Sync to InsForge Cloud
+    addRoomCloud(newRoom).catch(err => console.error('Cloud add room error:', err));
+    saveSchedulesCloud(updatedSchedules).catch(err => console.error('Cloud save schedules error:', err));
 
     setRoomNameInput('');
     showToast(`✓ Lantai "${newRoom.name}" berhasil ditambahkan!`);
@@ -357,7 +378,12 @@ export default function AdminPanel({
 
   const handleSaveEditRoom = (e) => {
     e.preventDefault();
-    setRooms(rooms.map(r => r.id === editingRoomId ? { ...r, name: editRoomData.name, floor: editRoomData.floor } : r));
+    const updatedRooms = rooms.map(r => r.id === editingRoomId ? { ...r, name: editRoomData.name, floor: editRoomData.floor } : r);
+    setRooms(updatedRooms);
+    
+    // Sync to InsForge Cloud
+    updateRoomCloud({ id: editingRoomId, name: editRoomData.name, floor: editRoomData.floor }).catch(err => console.error('Cloud edit room error:', err));
+
     setEditingRoomId(null);
     showToast('✓ Data lantai diperbarui!');
   };
@@ -366,6 +392,9 @@ export default function AdminPanel({
     if (window.confirm(`Hapus lantai "${roomName}"?`)) {
       setRooms(rooms.filter(r => r.id !== roomId));
       setSchedules(schedules.filter(s => s.room_id !== roomId));
+      
+      // Sync to InsForge Cloud
+      deleteRoomCloud(roomId).catch(err => console.error('Cloud delete room error:', err));
       showToast(`✓ Lantai "${roomName}" berhasil dihapus.`);
     }
   };
@@ -385,6 +414,10 @@ export default function AdminPanel({
       is_active: true
     };
     setTasks([...tasks, newTask]);
+    
+    // Sync to InsForge Cloud
+    addTaskCloud(newTask).catch(err => console.error('Cloud add task error:', err));
+
     setTaskNameInput('');
     showToast(`✓ Pekerjaan "${newTask.name}" berhasil ditambahkan!`);
   };
@@ -392,6 +425,10 @@ export default function AdminPanel({
   const handleSaveEditTask = (e) => {
     e.preventDefault();
     setTasks(tasks.map(t => t.id === editingTaskId ? { ...t, name: editTaskData.name, category: editTaskData.category } : t));
+    
+    // Sync to InsForge Cloud
+    updateTaskCloud({ id: editingTaskId, name: editTaskData.name, category: editTaskData.category }).catch(err => console.error('Cloud edit task error:', err));
+
     setEditingTaskId(null);
     showToast('✓ Pekerjaan diperbarui!');
   };
@@ -399,6 +436,9 @@ export default function AdminPanel({
   const handleDeleteTask = (taskId, taskName) => {
     if (window.confirm(`Hapus pekerjaan "${taskName}"?`)) {
       setTasks(tasks.filter(t => t.id !== taskId));
+      
+      // Sync to InsForge Cloud
+      deleteTaskCloud(taskId).catch(err => console.error('Cloud delete task error:', err));
       showToast(`✓ Pekerjaan "${taskName}" berhasil dihapus.`);
     }
   };
@@ -418,9 +458,23 @@ export default function AdminPanel({
       is_active: true
     };
     setUsers([...users, newU]);
+    
+    // Sync to InsForge Cloud
+    addUserCloud(newU).catch(err => console.error('Cloud add user error:', err));
+
     setNewMemberName('');
     setNewMemberEmail('');
     showToast(`✓ Anggota "${newU.name}" berhasil ditambahkan!`);
+  };
+
+  const handleDeleteMember = (userId, userName) => {
+    if (window.confirm(`Hapus anggota "${userName}"?`)) {
+      setUsers(users.filter(item => item.id !== userId));
+      
+      // Sync to InsForge Cloud
+      deleteUserCloud(userId).catch(err => console.error('Cloud delete user error:', err));
+      showToast(`✓ Anggota "${userName}" berhasil dihapus.`);
+    }
   };
 
   // ===========================================================================
@@ -1018,7 +1072,7 @@ function decodeBase64ToBlob(base64DataUrl, fileName) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>👤 {u.name}</span>
                   </div>
-                  <button onClick={() => setUsers(users.filter(item => item.id !== u.id))} style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer' }}><Trash2 size={14} /></button>
+                  <button onClick={() => handleDeleteMember(u.id, u.name)} style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer' }}><Trash2 size={14} /></button>
                 </div>
               ))}
 
