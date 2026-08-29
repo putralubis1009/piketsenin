@@ -11,6 +11,9 @@ const STORAGE_KEYS = {
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000; // 1x24 Jam
 
+// Default Active Webhook URL (Google Apps Script)
+export const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxVyOifQrlfLWkxhvN01FElk_4EG07t4007UrJPVN6kv0JFyz9m67G3PUoBr3XlpBUr/exec';
+
 /**
  * Filter dan bersihkan data laporan kehadiran yang sudah lewat dari 1x24 jam
  */
@@ -58,9 +61,13 @@ export function saveToStorage(key, value) {
 
 export function getWebhookUrl() {
   try {
-    return localStorage.getItem(STORAGE_KEYS.WEBHOOK_URL) || '';
+    const stored = localStorage.getItem(STORAGE_KEYS.WEBHOOK_URL);
+    if (stored && stored.trim()) {
+      return stored.trim();
+    }
+    return DEFAULT_WEBHOOK_URL;
   } catch (e) {
-    return '';
+    return DEFAULT_WEBHOOK_URL;
   }
 }
 
