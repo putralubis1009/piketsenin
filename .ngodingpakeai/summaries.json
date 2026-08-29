@@ -24,26 +24,10 @@
     "summary": "Konfigurasi redirect SPA untuk deployment di Netlify dan Cloudflare Pages."
   },
   "src/App.jsx": {
-    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi realtime dua arah ke InsForge PostgreSQL Cloud dan retensi otomatis 24 jam untuk laporan.",
-    "sections": [
-      {
-        "symbol": "App",
-        "startLine": 20,
-        "endLine": 160,
-        "summary": "Root komponen aplikasi dengan sinkronisasi InsForge cloud dan local fallback."
-      }
-    ]
+    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi realtime dua arah ke InsForge PostgreSQL Cloud dan retensi otomatis 24 jam untuk laporan."
   },
   "src/components/AdminPanel.jsx": {
-    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis dengan sinkronisasi instan ke InsForge Cloud dan integrasi Telegram Bot.",
-    "sections": [
-      {
-        "symbol": "AdminPanel",
-        "startLine": 35,
-        "endLine": 650,
-        "summary": "Panel admin komprehensif dengan sinkronisasi data cloud InsForge ke PostgreSQL."
-      }
-    ]
+    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis dengan sinkronisasi instan ke InsForge Cloud dan integrasi Telegram Bot."
   },
   "src/components/AttendanceList.jsx": {
     "summary": "Komponen galeri dokumentasi foto kehadiran piket dan riwayat absensi terverifikasi."
@@ -52,7 +36,15 @@
     "summary": "Modal dialog interaktif untuk mencentang anggota hadir piket, memilih lantai, upload bukti foto, dan trigger efek selebrasi confetti."
   },
   "src/components/HomeMondayPiket.jsx": {
-    "summary": "Halaman beranda utama dengan form lengkap pengisian piket hari Senin, jam realtime, auto-compression foto untuk pengiriman cepat ke Telegram bot, checklist anggota, dan status per lantai."
+    "summary": "Halaman beranda utama dengan form pengisian piket fleksibel per anggota/shift, kalkulasi progres persentase per lantai (0%, 50%, 100%), auto-compression foto (maks 3), jam realtime, dan notifikasi Telegram terintegrasi.",
+    "sections": [
+      {
+        "symbol": "getFloorProgress",
+        "startLine": 180,
+        "endLine": 225,
+        "summary": "Menghitung persentase progres lantai (50% jika 1 orang dari pasangan piket selesai, 100% jika keduanya selesai)."
+      }
+    ]
   },
   "src/components/Navbar.jsx": {
     "summary": "Komponen navigasi responsif yang dilengkapi Top Header Bar untuk desktop dan Sticky Bottom Navigation Bar khusus perangkat mobile agar mudah berpindah tab."
@@ -61,7 +53,15 @@
     "summary": "Komponen laporan dan rekap kehadiran piket dengan tombol aksi hapus yang dilindungi kata sandi admin (admin220320), thumbnail multi-foto, filter, dan ekspor CSV."
   },
   "src/components/ScheduleWeekly.jsx": {
-    "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dan jam shift 10:00-11:30 & 22:00-23:30 WIB."
+    "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dengan status progres 50% vs 100% dan jam shift 10:00-11:30 & 22:00-23:30 WIB.",
+    "sections": [
+      {
+        "symbol": "ScheduleWeekly",
+        "startLine": 12,
+        "endLine": 170,
+        "summary": "Komponen jadwal mingguan dengan badge status progres lantai 50% dan 100%."
+      }
+    ]
   },
   "src/index.css": {
     "summary": "Design system bertema dark glassmorphism modern dengan media query responsif mobile, sticky bottom nav bar, dan optimasi touch target perangkat HP."
@@ -76,21 +76,7 @@
     "summary": "Modul verifikasi kata sandi admin menggunakan algoritma kriptografi SHA-256 Web Crypto API yang aman dan anti-inspect."
   },
   "src/utils/insforge.js": {
-    "summary": "Modul integrasi klien InsForge Backend-as-a-Service untuk operasi CRUD database PostgreSQL pada tabel rooms, users, tasks, schedules, dan attendances.",
-    "sections": [
-      {
-        "symbol": "fetchRoomsCloud",
-        "startLine": 20,
-        "endLine": 35,
-        "summary": "Mengambil data lantai dari database PostgreSQL InsForge."
-      },
-      {
-        "symbol": "addAttendanceCloud",
-        "startLine": 190,
-        "endLine": 218,
-        "summary": "Menyimpan data laporan absensi baru ke InsForge Cloud."
-      }
-    ]
+    "summary": "Modul integrasi klien InsForge Backend-as-a-Service untuk operasi CRUD database PostgreSQL pada tabel rooms, users, tasks, schedules, dan attendances."
   },
   "src/utils/scheduleRolling.js": {
     "summary": "Algoritma pembagian rolingan pasangan (1-2 orang per lantai) dan fungsi rotasi otomatis dengan jadwal shift 10:00-11:30 & 22:00-23:30 WIB."
