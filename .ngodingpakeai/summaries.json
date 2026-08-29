@@ -1,4 +1,7 @@
 {
+  ".gitignore": {
+    "summary": "Konfigurasi pengecualian file git untuk node_modules, build output dist, dan file log."
+  },
   ".ngodingpakeaiignore": {
     "summary": "Daftar konfigurasi berkas dan folder yang diabaikan dari sinkronisasi NgodingPakeAI."
   },
@@ -18,15 +21,7 @@
     "summary": "Konfigurasi redirect SPA untuk deployment di Netlify dan Cloudflare Pages."
   },
   "src/App.jsx": {
-    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi data master default untuk perangkat baru dan handler penghapusan laporan terproteksi.",
-    "sections": [
-      {
-        "symbol": "App",
-        "startLine": 14,
-        "endLine": 140,
-        "summary": "Root komponen aplikasi dengan data master fallback dan interval pembersihan 24 jam."
-      }
-    ]
+    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi data master default untuk perangkat baru dan handler penghapusan laporan terproteksi."
   },
   "src/components/AdminPanel.jsx": {
     "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis, dan Template Google Apps Script untuk pengiriman album foto gabungan (sendMediaGroup) dengan 1 caption ke Telegram Bot."
@@ -56,15 +51,7 @@
     "summary": "Titik masuk utama React DOM untuk merender aplikasi Piket Mingguan ke root container."
   },
   "src/mockData.js": {
-    "summary": "Data master awal aplikasi (4 lantai, 8 anggota tim, 3 tugas SOP) yang menjadi default saat website di-hosting dan dibuka pertama kali di perangkat anggota.",
-    "sections": [
-      {
-        "symbol": "INITIAL_ROOMS",
-        "startLine": 3,
-        "endLine": 35,
-        "summary": "Daftar lantai awal untuk inisialisasi awal aplikasi."
-      }
-    ]
+    "summary": "Data master awal aplikasi (4 lantai, 8 anggota tim, 3 tugas SOP) yang menjadi default saat website di-hosting dan dibuka pertama kali di perangkat anggota."
   },
   "src/utils/auth.js": {
     "summary": "Modul verifikasi kata sandi admin menggunakan algoritma kriptografi SHA-256 Web Crypto API yang aman dan anti-inspect."
@@ -82,14 +69,6 @@
     "summary": "Konfigurasi routing rewrites SPA untuk deployment instan di platform Vercel."
   },
   "vite.config.js": {
-    "summary": "Konfigurasi Vite dengan base relative './' dan build output siap hosting di semua platform.",
-    "sections": [
-      {
-        "symbol": "defineConfig",
-        "startLine": 4,
-        "endLine": 14,
-        "summary": "Konfigurasi vite bundler dengan relative base path."
-      }
-    ]
+    "summary": "Konfigurasi Vite dengan base relative './' dan build output siap hosting di semua platform."
   }
 }
