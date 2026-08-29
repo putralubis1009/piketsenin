@@ -351,8 +351,8 @@ export default function ReportRecap({ attendances, schedules, rooms, users, task
         </span>
       </div>
 
-      {/* Detailed Table */}
-      <div className="glass-panel" style={{ overflowX: 'auto', padding: '0.5rem' }}>
+      {/* Desktop Detailed Table */}
+      <div className="glass-panel desktop-recap-table" style={{ overflowX: 'auto', padding: '0.5rem' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-muted)' }}>
@@ -391,7 +391,7 @@ export default function ReportRecap({ attendances, schedules, rooms, users, task
                     </div>
                   </td>
 
-                  {/* Petugas - Text badge without avatar img */}
+                  {/* Petugas */}
                   <td style={{ padding: '1rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                       {attUsers.map(u => (
@@ -489,6 +489,131 @@ export default function ReportRecap({ attendances, schedules, rooms, users, task
         {filteredAttendances.length === 0 && (
           <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
             Belum ada data kehadiran yang cocok dengan filter yang dipilih.
+          </div>
+        )}
+      </div>
+
+      {/* Mobile Card List (Optimized for Smartphone Screens) */}
+      <div className="mobile-recap-cards" style={{ display: 'none', flexDirection: 'column', gap: '0.85rem' }}>
+        {filteredAttendances.map(att => {
+          const room = rooms.find(r => r.id === att.room_id);
+          const attUsers = users.filter(u => att.user_ids?.includes(u.id));
+          const allPhotos = att.photo_urls && att.photo_urls.length > 0 ? att.photo_urls : (att.photo_url ? [att.photo_url] : []);
+          const dateStr = new Date(att.timestamp).toLocaleString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+          return (
+            <div
+              key={att.id}
+              className="glass-panel"
+              style={{
+                padding: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem',
+                borderLeft: '4px solid #10b981',
+                background: 'rgba(17, 24, 39, 0.85)'
+              }}
+            >
+              {/* Header: Room & Date */}
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff' }}>
+                    {room?.name || 'Area Piket'}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                    📅 {dateStr} WIB
+                  </div>
+                </div>
+
+                <span className="badge badge-success" style={{ fontSize: '0.7rem' }}>
+                  ✓ Terverifikasi
+                </span>
+              </div>
+
+              {/* Petugas Badges */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                {attUsers.map(u => (
+                  <span
+                    key={u.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                      padding: '0.2rem 0.55rem',
+                      background: 'rgba(99, 102, 241, 0.15)',
+                      border: '1px solid rgba(99, 102, 241, 0.3)',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: '#c7d2fe'
+                    }}
+                  >
+                    👤 {u.name}
+                  </span>
+                ))}
+              </div>
+
+              {/* Photo Thumbnails */}
+              {allPhotos.length > 0 && (
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {allPhotos.map((url, pIdx) => (
+                    <div
+                      key={pIdx}
+                      onClick={() => setPreviewPhoto(url)}
+                      style={{
+                        width: '58px',
+                        height: '46px',
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
+                        border: '1.5px solid #10b981',
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
+                      }}
+                    >
+                      <img src={url} alt={`Bukti ${pIdx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Notes */}
+              {att.notes && (
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', background: 'rgba(0,0,0,0.25)', padding: '0.5rem 0.65rem', borderRadius: '6px' }}>
+                  📝 {att.notes}
+                </div>
+              )}
+
+              {/* Footer: Delete Button */}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--border-subtle)', paddingTop: '0.5rem' }}>
+                <button
+                  onClick={() => handleOpenDeleteModal(att)}
+                  className="btn"
+                  style={{
+                    padding: '0.35rem 0.75rem',
+                    fontSize: '0.75rem',
+                    background: 'rgba(239, 68, 68, 0.12)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: '#f87171',
+                    borderRadius: 'var(--radius-sm)'
+                  }}
+                >
+                  <Trash2 size={13} />
+                  Hapus Laporan
+                </button>
+              </div>
+
+            </div>
+          );
+        })}
+
+        {filteredAttendances.length === 0 && (
+          <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+            Belum ada data kehadiran yang cocok.
           </div>
         )}
       </div>

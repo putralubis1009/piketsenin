@@ -144,11 +144,14 @@ export default function Navbar({ activeTab, setActiveTab }) {
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '4px',
-          padding: '6px 8px',
-          background: 'rgba(11, 15, 25, 0.92)',
+          paddingTop: '7px',
+          paddingLeft: '8px',
+          paddingRight: '8px',
+          paddingBottom: 'calc(7px + env(safe-area-inset-bottom, 0px))',
+          background: 'rgba(11, 15, 25, 0.94)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+          borderTop: '1px solid rgba(255, 255, 255, 0.12)',
           boxShadow: '0 -8px 24px rgba(0, 0, 0, 0.6)'
         }}>
           

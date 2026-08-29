@@ -686,7 +686,7 @@ function decodeBase64ToBlob(base64DataUrl, fileName) {
       )}
 
       {/* Nav Tabs */}
-      <div style={{ display: 'flex', gap: '0.4rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem', overflowX: 'auto' }}>
+      <div style={{ display: 'flex', gap: '0.45rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.5rem', overflowX: 'auto', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}>
         <button
           onClick={() => setAdminTab('rooms')}
           className="btn"
