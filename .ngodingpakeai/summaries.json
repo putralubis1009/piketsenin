@@ -36,7 +36,7 @@
     "summary": "Modal dialog interaktif untuk mencentang anggota hadir piket, memilih lantai, upload bukti foto, dan trigger efek selebrasi confetti."
   },
   "src/components/HomeMondayPiket.jsx": {
-    "summary": "Halaman beranda utama dengan form pengisian piket fleksibel per anggota/shift, kalkulasi progres persentase per lantai (0%, 50%, 100%), auto-compression foto (maks 3), jam realtime, dan notifikasi Telegram terintegrasi.",
+    "summary": "Halaman beranda utama dengan form pengisian piket fleksibel per anggota, live jam lokal realtime yang bersih dan presisi, kalkulasi progres persentase per lantai (0%, 50%, 100%), auto-compression foto (maks 3), dan notifikasi Telegram terintegrasi.",
     "sections": [
       {
         "symbol": "getFloorProgress",
@@ -53,15 +53,7 @@
     "summary": "Komponen laporan dan rekap kehadiran piket dengan tombol aksi hapus yang dilindungi kata sandi admin (admin220320), thumbnail multi-foto, filter, dan ekspor CSV."
   },
   "src/components/ScheduleWeekly.jsx": {
-    "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dengan status progres 50% vs 100% dan jam shift 10:00-11:30 & 22:00-23:30 WIB.",
-    "sections": [
-      {
-        "symbol": "ScheduleWeekly",
-        "startLine": 12,
-        "endLine": 170,
-        "summary": "Komponen jadwal mingguan dengan badge status progres lantai 50% dan 100%."
-      }
-    ]
+    "summary": "Komponen daftar penugasan piket serentak hari Senin yang menampilkan pasangan petugas per lantai dengan status progres 50% vs 100% dan jam shift 10:00-11:30 & 22:00-23:30 WIB."
   },
   "src/index.css": {
     "summary": "Design system bertema dark glassmorphism modern dengan media query responsif mobile, sticky bottom nav bar, dan optimasi touch target perangkat HP."
