@@ -6,25 +6,44 @@
     "summary": "Daftar konfigurasi berkas dan folder yang diabaikan dari sinkronisasi NgodingPakeAI."
   },
   "AGENTS.md": {
-    "summary": "Instruksi dan aturan integrasi sinkronisasi codebase serta agent memory untuk NgodingPakeAI."
+    "summary": "Instruksi dan aturan integrasi sinkronisasi codebase serta panduan agent memory untuk NgodingPakeAI dan InsForge BaaS."
   },
   "index.html": {
     "summary": "Halaman HTML utama aplikasi Piket Mingguan dengan konfigurasi Google Fonts dan viewport responsif."
   },
+  "init_schema.sql": {
+    "summary": "Skrip DDL SQL PostgreSQL untuk InsForge: pembuatan tabel rooms, users, tasks, schedules, attendances, RLS public policies, dan data master awal."
+  },
   "package-lock.json": {
-    "summary": "Lockfile dependency NPM untuk versi deterministik library frontend."
+    "summary": "Lockfile dependency NPM untuk versi deterministik library frontend dan SDK InsForge."
   },
   "package.json": {
-    "summary": "Manifest proyek npm yang berisi konfigurasi Vite, React 18, lucide-react, dan canvas-confetti."
+    "summary": "Manifest proyek npm dengan dependensi Vite, React 18, @insforge/sdk, lucide-react, dan canvas-confetti."
   },
   "public/_redirects": {
     "summary": "Konfigurasi redirect SPA untuk deployment di Netlify dan Cloudflare Pages."
   },
   "src/App.jsx": {
-    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi data master default untuk perangkat baru dan handler penghapusan laporan terproteksi."
+    "summary": "Komponen root aplikasi Piket Hari Senin dengan sinkronisasi realtime dua arah ke InsForge PostgreSQL Cloud dan retensi otomatis 24 jam untuk laporan.",
+    "sections": [
+      {
+        "symbol": "App",
+        "startLine": 20,
+        "endLine": 160,
+        "summary": "Root komponen aplikasi dengan sinkronisasi InsForge cloud dan local fallback."
+      }
+    ]
   },
   "src/components/AdminPanel.jsx": {
-    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis, dan Template Google Apps Script untuk pengiriman album foto gabungan (sendMediaGroup) dengan 1 caption ke Telegram Bot."
+    "summary": "Pusat pengaturan admin terstruktur terlindungi kata sandi: Tambah/Hapus Lantai, Anggota, Pasangan per Lantai, Tugas SOP, Rolingan otomatis dengan sinkronisasi instan ke InsForge Cloud dan integrasi Telegram Bot.",
+    "sections": [
+      {
+        "symbol": "AdminPanel",
+        "startLine": 35,
+        "endLine": 650,
+        "summary": "Panel admin komprehensif dengan sinkronisasi data cloud InsForge ke PostgreSQL."
+      }
+    ]
   },
   "src/components/AttendanceList.jsx": {
     "summary": "Komponen galeri dokumentasi foto kehadiran piket dan riwayat absensi terverifikasi."
@@ -56,19 +75,28 @@
   "src/utils/auth.js": {
     "summary": "Modul verifikasi kata sandi admin menggunakan algoritma kriptografi SHA-256 Web Crypto API yang aman dan anti-inspect."
   },
+  "src/utils/insforge.js": {
+    "summary": "Modul integrasi klien InsForge Backend-as-a-Service untuk operasi CRUD database PostgreSQL pada tabel rooms, users, tasks, schedules, dan attendances.",
+    "sections": [
+      {
+        "symbol": "fetchRoomsCloud",
+        "startLine": 20,
+        "endLine": 35,
+        "summary": "Mengambil data lantai dari database PostgreSQL InsForge."
+      },
+      {
+        "symbol": "addAttendanceCloud",
+        "startLine": 190,
+        "endLine": 218,
+        "summary": "Menyimpan data laporan absensi baru ke InsForge Cloud."
+      }
+    ]
+  },
   "src/utils/scheduleRolling.js": {
     "summary": "Algoritma pembagian rolingan pasangan (1-2 orang per lantai) dan fungsi rotasi otomatis dengan jadwal shift 10:00-11:30 & 22:00-23:30 WIB."
   },
   "src/utils/storage.js": {
-    "summary": "Utilitas penyimpanan lokal (LocalStorage) dengan konfigurasi DEFAULT_WEBHOOK_URL Google Apps Script aktif serta purge otomatis 1x24 jam untuk laporan kehadiran.",
-    "sections": [
-      {
-        "symbol": "getWebhookUrl",
-        "startLine": 60,
-        "endLine": 72,
-        "summary": "Mendapatkan URL Webhook aktif dengan fallback ke DEFAULT_WEBHOOK_URL."
-      }
-    ]
+    "summary": "Utilitas penyimpanan lokal (LocalStorage) dengan konfigurasi DEFAULT_WEBHOOK_URL Google Apps Script aktif serta purge otomatis 1x24 jam untuk laporan kehadiran."
   },
   "src/utils/webhook.js": {
     "summary": "Layanan pengiriman payload data piket secara asinkron ke URL Webhook Google Apps Script untuk diteruskan otomatis ke Telegram Bot."
