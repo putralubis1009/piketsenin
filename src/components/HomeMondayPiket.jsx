@@ -62,7 +62,6 @@ export default function HomeMondayPiket({
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState([]);
-  const [selectedShift, setSelectedShift] = useState('auto'); // 'auto', 'siang', 'malam'
   const [photoUrls, setPhotoUrls] = useState([]); // Support up to 3 photos
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -246,17 +245,7 @@ export default function HomeMondayPiket({
       const room = rooms.find(r => r.id === selectedRoomId);
       const submissionTime = new Date();
       
-      let shiftLabel = '';
-      if (selectedShift === 'siang') {
-        shiftLabel = 'Shift Siang (10:00 - 11:30 WIB)';
-      } else if (selectedShift === 'malam') {
-        shiftLabel = 'Shift Malam (22:00 - 23:30 WIB)';
-      } else {
-        const hour = submissionTime.getHours();
-        shiftLabel = (hour >= 18 || hour < 4) ? 'Shift Malam' : 'Shift Siang';
-      }
-
-      const recordedTimeStr = `${submissionTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB (${shiftLabel})`;
+      const recordedTimeStr = `${submissionTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB`;
 
       const newRecord = {
         id: `att-${Date.now()}`,
@@ -628,94 +617,30 @@ export default function HomeMondayPiket({
               </div>
             </div>
 
-            {/* 3. WAKTU & SHIFT PELAKSANAAN */}
+            {/* 3. WAKTU PELAKSANAAN (LIVE JAM) */}
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
-                3. Waktu & Shift Pelaksanaan:
+                3. Waktu Pelaksanaan (Realtime):
               </label>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.45rem', marginBottom: '0.6rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedShift('auto')}
-                  style={{
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: selectedShift === 'auto' ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255,255,255,0.03)',
-                    border: selectedShift === 'auto' ? '1.5px solid #06b6d4' : '1px solid var(--border-subtle)',
-                    color: selectedShift === 'auto' ? '#38bdf8' : 'var(--text-secondary)',
-                    fontSize: '0.775rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Clock size={13} /> Otomatis Live
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedShift('siang')}
-                  style={{
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: selectedShift === 'siang' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255,255,255,0.03)',
-                    border: selectedShift === 'siang' ? '1.5px solid #f59e0b' : '1px solid var(--border-subtle)',
-                    color: selectedShift === 'siang' ? '#fbbf24' : 'var(--text-secondary)',
-                    fontSize: '0.775rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Sun size={13} /> Shift Siang (10:00-11:30)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedShift('malam')}
-                  style={{
-                    padding: '0.45rem 0.65rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: selectedShift === 'malam' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(255,255,255,0.03)',
-                    border: selectedShift === 'malam' ? '1.5px solid #6366f1' : '1px solid var(--border-subtle)',
-                    color: selectedShift === 'malam' ? '#818cf8' : 'var(--text-secondary)',
-                    fontSize: '0.775rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  <Moon size={13} /> Shift Malam (22:00-23:30)
-                </button>
-              </div>
-
               <div style={{
-                padding: '0.65rem 0.9rem',
-                background: 'rgba(0, 0, 0, 0.3)',
+                padding: '0.75rem 1rem',
+                background: 'rgba(0, 0, 0, 0.35)',
                 border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-sm)',
+                borderRadius: 'var(--radius-md)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Clock size={16} color="#38bdf8" />
-                  <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff', fontFamily: 'monospace' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <Clock size={18} color="#38bdf8" />
+                  <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff', fontFamily: 'monospace' }}>
                     {formattedTime} WIB
                   </span>
                 </div>
-                <span style={{ fontSize: '0.725rem', color: '#34d399', fontWeight: 600 }}>
-                  ● LIVE JAM LOKAL
+                <span style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
+                  LIVE JAM LOKAL
                 </span>
               </div>
             </div>
