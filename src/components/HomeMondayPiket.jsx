@@ -62,6 +62,7 @@ export default function HomeMondayPiket({
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [selectedTaskIds, setSelectedTaskIds] = useState([]);
+  const [selectedShift, setSelectedShift] = useState('auto'); // 'auto', 'siang', 'malam'
   const [photoUrls, setPhotoUrls] = useState([]); // Support up to 3 photos
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -79,19 +80,28 @@ export default function HomeMondayPiket({
     }
   }, [rooms, selectedRoomId]);
 
-  // When room changes, populate assigned partner members (1-2 orang) for this floor
+  // When room changes, pre-select the first assigned user who hasn't submitted yet
   useEffect(() => {
     if (selectedRoomId) {
       const schedule = schedules.find(s => s.room_id === selectedRoomId);
-      if (schedule && schedule.user_ids && schedule.user_ids.length > 0) {
-        setSelectedUserIds(schedule.user_ids);
+      const roomAttendances = attendances.filter(a => a.room_id === selectedRoomId);
+      const submittedUserIds = [...new Set(roomAttendances.flatMap(a => a.user_ids || []))];
+      
+      const assigned = schedule?.user_ids || [];
+      const pendingUsers = assigned.filter(uid => !submittedUserIds.includes(uid));
+
+      if (pendingUsers.length > 0) {
+        setSelectedUserIds([pendingUsers[0]]);
+      } else if (assigned.length > 0) {
+        setSelectedUserIds([assigned[0]]);
       } else {
-        const activeUsers = users.filter(u => u.is_active);
-        setSelectedUserIds(activeUsers.slice(0, 2).map(u => u.id));
+        setSelectedUserIds([]);
       }
+
+      // Default tasks
       setSelectedTaskIds(tasks.map(t => t.id));
     }
-  }, [selectedRoomId, schedules, tasks, users]);
+  }, [selectedRoomId, schedules, tasks]);
 
   // Handle Multiple Photos Selection (Max 3 with auto-compression for smooth Telegram delivery)
   const handleFileChange = async (e) => {
@@ -151,11 +161,13 @@ export default function HomeMondayPiket({
   const toggleUser = (userId) => {
     if (selectedUserIds.includes(userId)) {
       if (selectedUserIds.length === 1) {
-        alert('Minimal harus ada 1 orang petugas piket!');
-        return;
+        // Unselecting allows empty or switching
+        setSelectedUserIds([]);
+      } else {
+        setSelectedUserIds(selectedUserIds.filter(id => id !== userId));
       }
-      setSelectedUserIds(selectedUserIds.filter(id => id !== userId));
     } else {
+      // Allow selecting 1 or 2 persons
       if (selectedUserIds.length >= 2) {
         setSelectedUserIds([selectedUserIds[1], userId]);
       } else {
@@ -172,6 +184,44 @@ export default function HomeMondayPiket({
     }
   };
 
+  // Helper to calculate Floor Progress Percentage & Status
+  const getFloorProgress = (roomId) => {
+    const schedule = schedules.find(s => s.room_id === roomId);
+    const assignedUserIds = schedule?.user_ids || [];
+    if (assignedUserIds.length === 0) {
+      return { percent: 0, text: 'Belum Diatur', status: 'pending', completedCount: 0, totalCount: 0, submittedUserIds: [] };
+    }
+
+    const roomAttendances = attendances.filter(a => a.room_id === roomId);
+    const submittedUserIds = [...new Set(roomAttendances.flatMap(a => a.user_ids || []))];
+    const completedAssigned = assignedUserIds.filter(uid => submittedUserIds.includes(uid));
+
+    const totalCount = assignedUserIds.length;
+    const completedCount = completedAssigned.length;
+
+    let percent = 0;
+    let text = '0% (Belum Piket)';
+    let status = 'pending';
+
+    if (completedCount === 0) {
+      percent = 0;
+      text = '0% MENUNGGU';
+      status = 'pending';
+    } else if (completedCount < totalCount) {
+      // 1 out of 2 users
+      percent = Math.round((completedCount / totalCount) * 100);
+      text = `${percent}% PROGRES (${completedCount}/${totalCount} Petugas)`;
+      status = 'in_progress';
+    } else {
+      // All completed
+      percent = 100;
+      text = `100% SELESAI (${completedCount}/${totalCount} Petugas)`;
+      status = 'completed';
+    }
+
+    return { percent, text, status, completedCount, totalCount, submittedUserIds };
+  };
+
   // Submit Attendance
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -180,7 +230,11 @@ export default function HomeMondayPiket({
       return;
     }
     if (selectedUserIds.length === 0) {
-      setFormErrorMsg('Harap pilih minimal 1 nama petugas piket!');
+      setFormErrorMsg('Harap centang nama petugas yang sedang piket saat ini!');
+      return;
+    }
+    if (selectedTaskIds.length === 0) {
+      setFormErrorMsg('Harap pilih minimal 1 jenis pekerjaan yang dikerjakan!');
       return;
     }
 
@@ -188,21 +242,21 @@ export default function HomeMondayPiket({
     setFormErrorMsg('');
 
     setTimeout(() => {
-      // Confetti celebration
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-
       const matchedSchedule = schedules.find(s => s.room_id === selectedRoomId);
       const room = rooms.find(r => r.id === selectedRoomId);
       const submissionTime = new Date();
-      const recordedTimeStr = submissionTime.toLocaleTimeString('id-ID', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      }) + ' WIB';
+      
+      let shiftLabel = '';
+      if (selectedShift === 'siang') {
+        shiftLabel = 'Shift Siang (10:00 - 11:30 WIB)';
+      } else if (selectedShift === 'malam') {
+        shiftLabel = 'Shift Malam (22:00 - 23:30 WIB)';
+      } else {
+        const hour = submissionTime.getHours();
+        shiftLabel = (hour >= 18 || hour < 4) ? 'Shift Malam' : 'Shift Siang';
+      }
+
+      const recordedTimeStr = `${submissionTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB (${shiftLabel})`;
 
       const newRecord = {
         id: `att-${Date.now()}`,
@@ -213,39 +267,64 @@ export default function HomeMondayPiket({
         shift: recordedTimeStr,
         timestamp: submissionTime.toISOString(),
         photo_url: photoUrls[0] || '',
-        photo_urls: photoUrls, // Support all 3 photos
-        notes: notes || `Piket ${room?.name || 'Lantai'} selesai dikerjakan pada pukul ${recordedTimeStr}.`,
+        photo_urls: photoUrls,
+        notes: notes || `Piket ${room?.name || 'Lantai'} dikerjakan pada ${recordedTimeStr}.`,
         status: 'verified'
       };
 
       onAddAttendance(newRecord);
 
-      // Trigger notification to Google Apps Script / Telegram Bot in background
+      // Check new floor progress
+      const assignedUserIds = matchedSchedule?.user_ids || [];
+      const pastAttendances = attendances.filter(a => a.room_id === selectedRoomId);
+      const updatedUserIds = [...new Set([...pastAttendances.flatMap(a => a.user_ids || []), ...selectedUserIds])];
+      const completedAssigned = assignedUserIds.filter(uid => updatedUserIds.includes(uid));
+      const isNowFullCompleted = completedAssigned.length >= assignedUserIds.length;
+      const progressPercent = assignedUserIds.length > 0 ? Math.round((completedAssigned.length / assignedUserIds.length) * 100) : 100;
+
+      // Trigger Confetti
+      confetti({
+        particleCount: isNowFullCompleted ? 120 : 60,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+
+      // Trigger Telegram Webhook Notification in background
       const petugasNames = users.filter(u => selectedUserIds.includes(u.id)).map(u => u.name);
       const taskNames = tasks.filter(t => selectedTaskIds.includes(t.id)).map(t => t.name);
+      
+      const progressNote = isNowFullCompleted 
+        ? `✅ Progres Lantai: 100% Selesai Lengkap (${completedAssigned.length}/${assignedUserIds.length} Petugas)` 
+        : `⏳ Progres Lantai: ${progressPercent}% (${completedAssigned.length}/${assignedUserIds.length} Petugas)`;
+
       sendPiketNotificationToWebhook({
-        room_name: room?.name,
+        room_name: `${room?.name} [${progressPercent}%]`,
         petugas_names: petugasNames,
         task_names: taskNames,
-        shift: recordedTimeStr,
+        shift: `${recordedTimeStr} • ${progressNote}`,
         timestamp: submissionTime.toISOString(),
-        notes: notes,
+        notes: notes ? `${notes} (${progressNote})` : progressNote,
         photo_urls: photoUrls
       }).catch(err => console.log('Webhook notify error:', err));
 
       setIsSubmitting(false);
-      setFormSuccessMsg(`🎉 Bukti piket untuk "${room?.name}" (${photoUrls.length} foto) berhasil dikirim pada pukul ${recordedTimeStr}!`);
+      setFormSuccessMsg(`🎉 Laporan piket ${petugasNames.join(', ')} untuk "${room?.name}" berhasil dikirim! Status lantai: ${progressPercent}%.`);
       setNotes('');
       setPhotoUrls([]);
       setTimeout(() => setFormSuccessMsg(''), 6000);
     }, 400);
   };
 
+  // Calculate Overall Building Progress
   const totalFloors = rooms.length;
-  const completedFloors = schedules.filter(s => s.status === 'completed').length;
-  const progressPercent = totalFloors > 0 ? Math.round((completedFloors / totalFloors) * 100) : 0;
+  let totalFloorProgressSum = 0;
+  rooms.forEach(r => {
+    totalFloorProgressSum += getFloorProgress(r.id).percent;
+  });
+  const overallBuildingPercent = totalFloors > 0 ? Math.round(totalFloorProgressSum / totalFloors) : 0;
+  const fullyCompletedFloors = rooms.filter(r => getFloorProgress(r.id).percent === 100).length;
 
-  // If no rooms or users yet, show clean empty onboarding helper
+  // If no rooms or users yet
   if (rooms.length === 0 || users.length === 0) {
     return (
       <div className="animate-fade-in glass-panel" style={{ padding: '3.5rem 2rem', textAlign: 'center', maxWidth: '700px', margin: '2rem auto' }}>
@@ -267,7 +346,7 @@ export default function HomeMondayPiket({
           Data Masih Kosong
         </h2>
         <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: '1.6' }}>
-          Silakan buka <strong>Panel Pengelola (Admin)</strong> untuk menambahkan daftar lantai kantor, daftar anggota piket, dan jenis pekerjaan SOP.
+          Silakan buka <strong>Panel Pengelola (Admin)</strong> untuk menambahkan daftar lantai kantor dan anggota piket.
         </p>
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -284,12 +363,16 @@ export default function HomeMondayPiket({
     );
   }
 
+  const currentRoomProgress = getFloorProgress(selectedRoomId);
+  const currentSchedule = schedules.find(s => s.room_id === selectedRoomId);
+  const currentAssignedUsers = users.filter(u => currentSchedule?.user_ids?.includes(u.id));
+
   return (
-    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       
-      {/* Top Banner Status Piket Senin with Live Clock */}
+      {/* TOP STATUS BANNER WITH REALTIME CLOCK & OVERALL PROGRESS */}
       <div className="glass-panel" style={{
-        padding: '1.75rem',
+        padding: '1.5rem',
         background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%)',
         border: '1px solid rgba(99, 102, 241, 0.3)',
         display: 'flex',
@@ -299,8 +382,8 @@ export default function HomeMondayPiket({
         gap: '1.25rem'
       }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-            <span style={{ background: '#6366f1', color: '#fff', fontSize: '0.8rem', fontWeight: 800, padding: '0.2rem 0.65rem', borderRadius: 'var(--radius-sm)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
+            <span style={{ background: '#6366f1', color: '#fff', fontSize: '0.75rem', fontWeight: 800, padding: '0.2rem 0.6rem', borderRadius: 'var(--radius-sm)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               PIKET HARI SENIN
             </span>
             
@@ -309,46 +392,46 @@ export default function HomeMondayPiket({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.4rem',
-              background: 'rgba(0, 0, 0, 0.45)',
-              padding: '0.25rem 0.75rem',
+              background: 'rgba(0, 0, 0, 0.5)',
+              padding: '0.2rem 0.65rem',
               borderRadius: 'var(--radius-full)',
               border: '1px solid rgba(6, 182, 212, 0.4)',
               color: '#38bdf8',
-              fontSize: '0.85rem',
+              fontSize: '0.8rem',
               fontWeight: 700
             }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 8px #38bdf8', animation: 'pulse 1.5s infinite' }} />
-              <Clock size={14} />
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 8px #38bdf8' }} />
+              <Clock size={13} />
               <span>{formattedTime} WIB</span>
               <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {formattedDate}</span>
             </div>
           </div>
 
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
             Form Absensi & Pelaksanaan Piket Mingguan
           </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-            Waktu pelaksanaan dicatat secara realtime. Unggah hingga <strong>maksimal 3 foto dokumentasi</strong> kebersihan.
+          <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+            Mendukung shift terpisah: Petugas dapat mengisi masing-masing per shift (Progres 50% hingga 100%).
           </p>
         </div>
 
-        {/* Status progress box */}
+        {/* Overall Building Progress Box */}
         <div style={{
-          padding: '1rem 1.5rem',
+          padding: '0.85rem 1.25rem',
           background: 'rgba(0, 0, 0, 0.4)',
           backdropFilter: 'blur(10px)',
           borderRadius: 'var(--radius-lg)',
           border: '1px solid var(--border-subtle)',
-          minWidth: '220px'
+          minWidth: '210px'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Status Piket Hari Ini:</span>
-            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: progressPercent === 100 ? '#34d399' : '#818cf8' }}>
-              {completedFloors}/{totalFloors} Selesai
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+            <span style={{ fontSize: '0.775rem', color: 'var(--text-secondary)' }}>Progres Total Gedung:</span>
+            <span style={{ fontSize: '0.85rem', fontWeight: 800, color: overallBuildingPercent === 100 ? '#34d399' : '#818cf8' }}>
+              {overallBuildingPercent}% ({fullyCompletedFloors}/{totalFloors} Lantai)
             </span>
           </div>
           <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '99px', overflow: 'hidden' }}>
-            <div style={{ width: `${progressPercent}%`, height: '100%', background: 'linear-gradient(90deg, #6366f1, #10b981)', transition: 'width 0.4s ease' }} />
+            <div style={{ width: `${overallBuildingPercent}%`, height: '100%', background: 'linear-gradient(90deg, #6366f1, #10b981)', transition: 'width 0.4s ease' }} />
           </div>
         </div>
       </div>
@@ -356,210 +439,292 @@ export default function HomeMondayPiket({
       {/* SUCCESS TOAST */}
       {formSuccessMsg && (
         <div style={{
-          padding: '1rem 1.25rem',
+          padding: '0.9rem 1.25rem',
           background: 'var(--success-light)',
           border: '1px solid rgba(16, 185, 129, 0.4)',
           borderRadius: 'var(--radius-md)',
           color: '#34d399',
-          fontSize: '0.95rem',
+          fontSize: '0.9rem',
           fontWeight: 700,
           display: 'flex',
           alignItems: 'center',
           gap: '0.6rem',
           boxShadow: '0 4px 16px rgba(16, 185, 129, 0.25)'
         }}>
-          <Sparkles size={20} />
+          <Sparkles size={18} />
           {formSuccessMsg}
         </div>
       )}
 
       {/* MAIN TWO-COLUMN LAYOUT */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.75rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
         
-        {/* FORM PENGISIAN PIKET LENGKAP */}
-        <div className="glass-panel" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+        {/* FORM PENGISIAN PIKET */}
+        <div className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
           
-          <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '1rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-              <Building2 size={22} color="#6366f1" />
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Form Input Bukti Piket Senin
-              </h3>
+          <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Building2 size={20} color="#6366f1" />
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Form Input Bukti Piket
+                </h3>
+              </div>
+
+              {/* Current Floor Progress Badge */}
+              <span style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.65rem',
+                borderRadius: 'var(--radius-full)',
+                background: currentRoomProgress.percent === 100 ? 'rgba(16, 185, 129, 0.2)' : (currentRoomProgress.percent > 0 ? 'rgba(6, 182, 212, 0.2)' : 'rgba(245, 158, 11, 0.2)'),
+                color: currentRoomProgress.percent === 100 ? '#34d399' : (currentRoomProgress.percent > 0 ? '#38bdf8' : '#fbbf24'),
+                border: currentRoomProgress.percent === 100 ? '1px solid #10b981' : (currentRoomProgress.percent > 0 ? '1px solid #06b6d4' : '1px solid #f59e0b')
+              }}>
+                Progres Lantai: {currentRoomProgress.percent}%
+              </span>
             </div>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-              Lengkapi isian di bawah ini setelah selesai membersihkan lantai/area Anda.
-            </p>
           </div>
 
           {formErrorMsg && (
-            <div style={{ padding: '0.75rem', background: 'var(--danger-light)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 'var(--radius-md)', color: '#f87171', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <AlertCircle size={16} />
+            <div style={{ padding: '0.75rem', background: 'var(--danger-light)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 'var(--radius-md)', color: '#f87171', fontSize: '0.825rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <AlertCircle size={15} />
               {formErrorMsg}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
             
             {/* 1. DROPDOWN PILIH LANTAI */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                1. Pilih Lantai / Area Piket
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                1. Pilih Lantai / Area Piket:
               </label>
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
                 className="select-field"
-                style={{ fontSize: '0.95rem', padding: '0.75rem', fontWeight: 600 }}
+                style={{ fontSize: '0.9rem', padding: '0.7rem', fontWeight: 600 }}
                 required
               >
                 {rooms.map(room => {
-                  const schedule = schedules.find(s => s.room_id === room.id);
-                  const isDone = schedule?.status === 'completed';
+                  const prog = getFloorProgress(room.id);
+                  let label = `⏳ (0%)`;
+                  if (prog.percent === 100) label = `✅ (100% Selesai)`;
+                  else if (prog.percent > 0) label = `⚡ (${prog.percent}% Selesai)`;
+
                   return (
                     <option key={room.id} value={room.id}>
-                      {room.name} {isDone ? '✅ (Sudah Selesai)' : '⏳ (Belum Selesai)'}
+                      {room.name} — {label}
                     </option>
                   );
                 })}
               </select>
             </div>
 
-            {/* 2. JAM REALTIME SESUAI JAM LOKAL */}
+            {/* 2. PILIH PETUGAS YANG PIKET SAAT INI (1 ORANG / 2 ORANG) */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                2. Waktu Pelaksanaan Piket (Realtime Jam Lokal)
-              </label>
-              
-              <div style={{
-                padding: '0.85rem 1.15rem',
-                background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(99, 102, 241, 0.12) 100%)',
-                border: '1.5px solid rgba(6, 182, 212, 0.4)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.75rem'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '10px',
-                    background: 'rgba(6, 182, 212, 0.25)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#38bdf8'
-                  }}>
-                    <Clock size={20} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', letterSpacing: '0.05em', fontFamily: 'monospace' }}>
-                      {formattedTime} <span style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: 600 }}>WIB</span>
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                      {formattedDate}
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    fontSize: '0.725rem',
-                    fontWeight: 700,
-                    color: '#34d399',
-                    background: 'rgba(16, 185, 129, 0.15)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    padding: '0.2rem 0.55rem',
-                    borderRadius: 'var(--radius-full)'
-                  }}>
-                    ● LIVE OTOMATIS
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* 3. NAMA PASANGAN (1-2 ORANG) */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                <label style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  3. Petugas / Nama Pasangan (1-2 Orang):
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  2. Petugas yang Mengisi Laporan Saat Ini:
                 </label>
-                <span style={{ fontSize: '0.75rem', color: '#818cf8', fontWeight: 600 }}>
-                  {selectedUserIds.length} petugas terpilih
+                <span style={{ fontSize: '0.75rem', color: selectedUserIds.length > 0 ? '#34d399' : '#f87171', fontWeight: 600 }}>
+                  {selectedUserIds.length} petugas dicentang
                 </span>
               </div>
-              <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-                Otomatis disesuaikan dengan pasangan yang diatur oleh Admin untuk lantai ini.
+              <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.45rem' }}>
+                💡 <em>Centang nama Anda sendiri jika piket beda shift (progres lantai bertambah 50%).</em>
               </p>
 
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))',
                 gap: '0.5rem',
-                maxHeight: '180px',
-                overflowY: 'auto',
                 padding: '0.6rem',
                 background: 'rgba(0, 0, 0, 0.25)',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-subtle)'
               }}>
-                {users.filter(u => u.is_active).map(user => {
-                  const isSelected = selectedUserIds.includes(user.id);
-                  return (
-                    <div
-                      key={user.id}
-                      onClick={() => toggleUser(user.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.55rem 0.75rem',
-                        borderRadius: 'var(--radius-sm)',
-                        background: isSelected ? 'var(--primary-light)' : 'rgba(255,255,255,0.03)',
-                        border: isSelected ? '1.5px solid #6366f1' : '1px solid rgba(255,255,255,0.05)',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <div style={{
-                        width: '18px',
-                        height: '18px',
-                        borderRadius: '4px',
-                        background: isSelected ? '#6366f1' : 'transparent',
-                        border: isSelected ? 'none' : '1.5px solid var(--text-muted)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0
-                      }}>
-                        {isSelected && <Check size={12} color="#fff" />}
+                {currentAssignedUsers.length > 0 ? (
+                  currentAssignedUsers.map(user => {
+                    const isSelected = selectedUserIds.includes(user.id);
+                    const alreadySubmittedToday = currentRoomProgress.submittedUserIds.includes(user.id);
+
+                    return (
+                      <div
+                        key={user.id}
+                        onClick={() => toggleUser(user.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          padding: '0.5rem 0.65rem',
+                          borderRadius: 'var(--radius-sm)',
+                          background: isSelected ? 'var(--primary-light)' : 'rgba(255,255,255,0.03)',
+                          border: isSelected ? '1.5px solid #6366f1' : '1px solid rgba(255,255,255,0.06)',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <div style={{
+                          width: '18px',
+                          height: '18px',
+                          borderRadius: '4px',
+                          background: isSelected ? '#6366f1' : 'transparent',
+                          border: isSelected ? 'none' : '1.5px solid var(--text-muted)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}>
+                          {isSelected && <Check size={12} color="#fff" />}
+                        </div>
+                        <div style={{ overflow: 'hidden' }}>
+                          <div style={{
+                            fontSize: '0.85rem',
+                            color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                            fontWeight: isSelected ? 700 : 500,
+                            whiteSpace: 'nowrap',
+                            textOverflow: 'ellipsis',
+                            overflow: 'hidden'
+                          }}>
+                            {user.name}
+                          </div>
+                          {alreadySubmittedToday && (
+                            <span style={{ fontSize: '0.65rem', color: '#34d399', fontWeight: 600 }}>
+                              ✓ Sudah kirim
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <span style={{
-                        fontSize: '0.85rem',
-                        color: isSelected ? '#ffffff' : 'var(--text-secondary)',
-                        fontWeight: isSelected ? 700 : 500,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis'
-                      }}>
-                        {user.name}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                ) : (
+                  users.filter(u => u.is_active).map(user => {
+                    const isSelected = selectedUserIds.includes(user.id);
+                    return (
+                      <div
+                        key={user.id}
+                        onClick={() => toggleUser(user.id)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.45rem',
+                          padding: '0.45rem 0.6rem',
+                          borderRadius: 'var(--radius-sm)',
+                          background: isSelected ? 'var(--primary-light)' : 'rgba(255,255,255,0.03)',
+                          border: isSelected ? '1.5px solid #6366f1' : '1px solid rgba(255,255,255,0.06)',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <div style={{ width: '16px', height: '16px', borderRadius: '3px', background: isSelected ? '#6366f1' : 'transparent', border: isSelected ? 'none' : '1.5px solid var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          {isSelected && <Check size={11} color="#fff" />}
+                        </div>
+                        <span style={{ fontSize: '0.8rem', color: isSelected ? '#fff' : 'var(--text-secondary)' }}>{user.name}</span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
 
-            {/* 4. CHECKLIST PENGERJAAN TUGAS */}
+            {/* 3. WAKTU & SHIFT PELAKSANAAN */}
+            <div>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                3. Waktu & Shift Pelaksanaan:
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.45rem', marginBottom: '0.6rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedShift('auto')}
+                  style={{
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: selectedShift === 'auto' ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255,255,255,0.03)',
+                    border: selectedShift === 'auto' ? '1.5px solid #06b6d4' : '1px solid var(--border-subtle)',
+                    color: selectedShift === 'auto' ? '#38bdf8' : 'var(--text-secondary)',
+                    fontSize: '0.775rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem'
+                  }}
+                >
+                  <Clock size={13} /> Otomatis Live
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedShift('siang')}
+                  style={{
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: selectedShift === 'siang' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255,255,255,0.03)',
+                    border: selectedShift === 'siang' ? '1.5px solid #f59e0b' : '1px solid var(--border-subtle)',
+                    color: selectedShift === 'siang' ? '#fbbf24' : 'var(--text-secondary)',
+                    fontSize: '0.775rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem'
+                  }}
+                >
+                  <Sun size={13} /> Shift Siang (10:00-11:30)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedShift('malam')}
+                  style={{
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: selectedShift === 'malam' ? 'rgba(99, 102, 241, 0.2)' : 'rgba(255,255,255,0.03)',
+                    border: selectedShift === 'malam' ? '1.5px solid #6366f1' : '1px solid var(--border-subtle)',
+                    color: selectedShift === 'malam' ? '#818cf8' : 'var(--text-secondary)',
+                    fontSize: '0.775rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.35rem'
+                  }}
+                >
+                  <Moon size={13} /> Shift Malam (22:00-23:30)
+                </button>
+              </div>
+
+              <div style={{
+                padding: '0.65rem 0.9rem',
+                background: 'rgba(0, 0, 0, 0.3)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-sm)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Clock size={16} color="#38bdf8" />
+                  <span style={{ fontSize: '0.95rem', fontWeight: 800, color: '#ffffff', fontFamily: 'monospace' }}>
+                    {formattedTime} WIB
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.725rem', color: '#34d399', fontWeight: 600 }}>
+                  ● LIVE JAM LOKAL
+                </span>
+              </div>
+            </div>
+
+            {/* 4. CHECKLIST TUGAS YANG DIKERJAKAN */}
             {tasks.length > 0 && (
               <div>
-                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                  4. Checklist Pekerjaan yang Telah Dikerjakan
+                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                  4. Checklist Pekerjaan yang Dikerjakan Saat Ini:
                 </label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
                   {tasks.map(task => {
@@ -570,8 +735,8 @@ export default function HomeMondayPiket({
                         key={task.id}
                         onClick={() => toggleTask(task.id)}
                         style={{
-                          padding: '0.35rem 0.75rem',
-                          fontSize: '0.775rem',
+                          padding: '0.4rem 0.8rem',
+                          fontSize: '0.8rem',
                           borderRadius: 'var(--radius-full)',
                           border: isChecked ? '1px solid #10b981' : '1px solid var(--border-subtle)',
                           background: isChecked ? 'var(--success-light)' : 'rgba(255,255,255,0.03)',
@@ -580,7 +745,7 @@ export default function HomeMondayPiket({
                           display: 'flex',
                           alignItems: 'center',
                           gap: '0.35rem',
-                          fontWeight: isChecked ? 600 : 400
+                          fontWeight: isChecked ? 700 : 400
                         }}
                       >
                         {isChecked ? <Check size={13} /> : '+ '}
@@ -592,25 +757,22 @@ export default function HomeMondayPiket({
               </div>
             )}
 
-            {/* 5. UPLOAD FOTO BUKTI DOKUMENTASI (MAKSIMAL 3 FOTO) */}
+            {/* 5. UPLOAD FOTO BUKTI (MAKSIMAL 3 FOTO) */}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
-                <label style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  5. Foto Bukti Kebersihan Hari Senin
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  5. Foto Bukti Kebersihan:
                 </label>
                 <span style={{ fontSize: '0.75rem', color: photoUrls.length === 3 ? '#34d399' : '#818cf8', fontWeight: 600 }}>
                   ({photoUrls.length}/3 Foto Terunggah)
                 </span>
               </div>
 
-              {/* Grid of up to 3 photos + upload button */}
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                
-                {/* Render uploaded photo cards */}
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 {photoUrls.map((url, idx) => (
                   <div key={idx} style={{
-                    width: '110px',
-                    height: '90px',
+                    width: '100px',
+                    height: '80px',
                     borderRadius: 'var(--radius-md)',
                     overflow: 'hidden',
                     border: '2px solid #10b981',
@@ -623,10 +785,10 @@ export default function HomeMondayPiket({
                       onClick={() => handleRemovePhoto(idx)}
                       style={{
                         position: 'absolute',
-                        top: '4px',
-                        right: '4px',
-                        width: '22px',
-                        height: '22px',
+                        top: '3px',
+                        right: '3px',
+                        width: '20px',
+                        height: '20px',
                         borderRadius: '50%',
                         background: 'rgba(239, 68, 68, 0.9)',
                         border: 'none',
@@ -634,22 +796,21 @@ export default function HomeMondayPiket({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.5)'
+                        cursor: 'pointer'
                       }}
                       title="Hapus foto ini"
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={11} />
                     </button>
                     <span style={{
                       position: 'absolute',
                       bottom: '2px',
-                      left: '4px',
+                      left: '3px',
                       background: 'rgba(0,0,0,0.75)',
                       color: '#34d399',
-                      fontSize: '0.65rem',
+                      fontSize: '0.6rem',
                       fontWeight: 700,
-                      padding: '0.05rem 0.35rem',
+                      padding: '0.05rem 0.3rem',
                       borderRadius: '3px'
                     }}>
                       Foto #{idx + 1}
@@ -657,31 +818,29 @@ export default function HomeMondayPiket({
                   </div>
                 ))}
 
-                {/* Upload Action Button (Enabled if < 3 photos) */}
                 {photoUrls.length < 3 && (
                   <label style={{
                     flex: photoUrls.length === 0 ? 1 : 'none',
-                    minWidth: photoUrls.length === 0 ? 'auto' : '120px',
-                    height: '90px',
+                    minWidth: photoUrls.length === 0 ? 'auto' : '110px',
+                    height: '80px',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.35rem',
-                    padding: '0.65rem 1rem',
+                    gap: '0.25rem',
+                    padding: '0.5rem 0.75rem',
                     background: 'rgba(255,255,255,0.05)',
                     border: '1.5px dashed rgba(99, 102, 241, 0.4)',
                     borderRadius: 'var(--radius-md)',
                     color: 'var(--text-primary)',
                     cursor: 'pointer',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    transition: 'all 0.2s'
+                    fontSize: '0.75rem',
+                    fontWeight: 600
                   }}>
-                    <Camera size={20} color="#818cf8" />
-                    <span>{photoUrls.length === 0 ? 'Ambil Foto / Pilih File Kamera (Maks 3)' : '+ Tambah Foto'}</span>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                      Sisa {3 - photoUrls.length} slot foto
+                    <Camera size={18} color="#818cf8" />
+                    <span>{photoUrls.length === 0 ? 'Ambil Foto (Maks 3)' : '+ Tambah Foto'}</span>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
+                      Sisa {3 - photoUrls.length} slot
                     </span>
                     <input
                       type="file"
@@ -692,18 +851,17 @@ export default function HomeMondayPiket({
                     />
                   </label>
                 )}
-
               </div>
             </div>
 
             {/* 6. CATATAN TAMBAHAN */}
             <div>
-              <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                6. Catatan / Keterangan SOP (Opsional)
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                6. Catatan Tambahan (Opsional):
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Sudah dipel bersih dan tempat sampah sudah dibuang."
+                placeholder="Contoh: Sapu pagi selesai, malam dilanjutkan pengepelan."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="input-field"
@@ -716,48 +874,61 @@ export default function HomeMondayPiket({
               disabled={isSubmitting}
               className="btn btn-success"
               style={{
-                padding: '0.9rem 1.5rem',
-                fontSize: '1rem',
+                padding: '0.85rem 1.5rem',
+                fontSize: '0.95rem',
                 fontWeight: 700,
                 boxShadow: '0 4px 16px rgba(16, 185, 129, 0.4)',
-                marginTop: '0.5rem'
+                marginTop: '0.4rem'
               }}
             >
-              <Send size={18} />
-              {isSubmitting ? 'Mengirim Bukti Piket...' : `Kirim Bukti Piket (${photoUrls.length} Foto • ${formattedTime} WIB)`}
+              <Send size={16} />
+              {isSubmitting ? 'Mengirim Laporan...' : `Kirim Laporan Piket (${selectedUserIds.length} Petugas • ${photoUrls.length} Foto)`}
             </button>
 
           </form>
 
         </div>
 
-        {/* STATUS LANTAI & PASANGAN BERTUGAS HARI SENIN */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* DAFTAR STATUS PER LANTAI (PROGRES 0%, 50%, 100%) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           
           <div className="glass-panel" style={{ padding: '1.25rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <Layers size={18} color="#06b6d4" />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  Status Piket Senin per Lantai
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Status Progres Piket Hari Ini
                 </h3>
               </div>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 {rooms.length} Area Kantor
               </span>
             </div>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Setiap lantai dipegang oleh pasangan petugas (1-2 orang). Jam pelaksanaan: <strong>10:00-11:30</strong> & <strong>22:00-23:30 WIB</strong>.
+            <p style={{ fontSize: '0.775rem', color: 'var(--text-secondary)' }}>
+              Jika lantai dipegang 2 orang beda shift: 1 orang piket = <strong>50%</strong>, kedua orang piket = <strong>100% Selesai</strong>.
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {rooms.map(room => {
+              const prog = getFloorProgress(room.id);
               const schedule = schedules.find(s => s.room_id === room.id);
-              const isCompleted = schedule?.status === 'completed';
               const assignedUsers = users.filter(u => schedule?.user_ids?.includes(u.id));
-              const latestAttendance = attendances.find(a => a.room_id === room.id);
-              const roomPhotos = latestAttendance?.photo_urls || (latestAttendance?.photo_url ? [latestAttendance.photo_url] : []);
+              const roomAttendances = attendances.filter(a => a.room_id === room.id);
+
+              let borderColor = '#f59e0b';
+              let badgeClass = 'badge badge-warning';
+              let statusText = '0% MENUNGGU';
+
+              if (prog.percent === 100) {
+                borderColor = '#10b981';
+                badgeClass = 'badge badge-success';
+                statusText = '100% SELESAI';
+              } else if (prog.percent > 0) {
+                borderColor = '#06b6d4';
+                badgeClass = 'badge badge-primary';
+                statusText = `${prog.percent}% PROGRES`;
+              }
 
               return (
                 <div
@@ -766,86 +937,89 @@ export default function HomeMondayPiket({
                   style={{
                     padding: '1.15rem',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    borderLeft: isCompleted ? '4px solid #10b981' : '4px solid #f59e0b',
-                    background: isCompleted ? 'rgba(16, 185, 129, 0.05)' : 'rgba(17, 24, 39, 0.75)'
+                    flexDirection: 'column',
+                    gap: '0.75rem',
+                    borderLeft: `4px solid ${borderColor}`,
+                    background: prog.percent === 100 ? 'rgba(16, 185, 129, 0.05)' : (prog.percent > 0 ? 'rgba(6, 182, 212, 0.05)' : 'rgba(17, 24, 39, 0.75)')
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '10px',
-                      background: isCompleted ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: isCompleted ? '#34d399' : '#fbbf24'
-                    }}>
-                      {isCompleted ? <CheckCircle2 size={22} /> : <Clock size={22} />}
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '10px',
+                        background: prog.percent === 100 ? 'rgba(16, 185, 129, 0.2)' : (prog.percent > 0 ? 'rgba(6, 182, 212, 0.2)' : 'rgba(245, 158, 11, 0.2)'),
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: borderColor
+                      }}>
+                        {prog.percent === 100 ? <CheckCircle2 size={20} /> : <Clock size={20} />}
+                      </div>
 
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div>
                         <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                           {room.name}
                         </h4>
-                        <span className={isCompleted ? 'badge badge-success' : 'badge badge-warning'} style={{ fontSize: '0.65rem' }}>
-                          {isCompleted ? 'SELESAI' : 'MENUNGGU'}
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          Lantai {room.floor} • Shift 10:00-11:30 & 22:00-23:30 WIB
                         </span>
                       </div>
+                    </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Pasangan Petugas:</span>
-                        {assignedUsers.length > 0 ? (
-                          assignedUsers.map(u => (
-                            <span key={u.id} style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              color: '#cbd5e1',
-                              background: 'rgba(255,255,255,0.06)',
-                              padding: '0.15rem 0.55rem',
-                              borderRadius: 'var(--radius-full)',
-                              border: '1px solid var(--border-subtle)'
-                            }}>
-                              👤 {u.name}
-                            </span>
-                          ))
-                        ) : (
-                          <span style={{ fontSize: '0.75rem', color: '#f87171' }}>Belum diatur admin</span>
-                        )}
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <span className={badgeClass} style={{ fontSize: '0.7rem', fontWeight: 800 }}>
+                        {statusText}
+                      </span>
                     </div>
                   </div>
 
-                  <div>
-                    {isCompleted && roomPhotos.length > 0 ? (
-                      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-                        {roomPhotos.map((pUrl, pIdx) => (
-                          <div key={pIdx} style={{
-                            width: roomPhotos.length === 1 ? '54px' : '36px',
-                            height: '36px',
-                            borderRadius: 'var(--radius-sm)',
-                            overflow: 'hidden',
-                            border: '1.5px solid #10b981'
-                          }} title={`Bukti Foto #${pIdx + 1} Terverifikasi`}>
-                            <img src={pUrl} alt="Bukti" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setSelectedRoomId(room.id)}
-                        className="btn btn-secondary"
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
-                      >
-                        Pilih Lantai Ini
-                      </button>
-                    )}
+                  {/* Progress Bar per Floor */}
+                  <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '99px', overflow: 'hidden' }}>
+                    <div style={{
+                      width: `${prog.percent}%`,
+                      height: '100%',
+                      background: prog.percent === 100 ? '#10b981' : (prog.percent > 0 ? '#06b6d4' : 'transparent'),
+                      transition: 'width 0.4s ease'
+                    }} />
+                  </div>
+
+                  {/* Individual Assigned Members Status */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      {assignedUsers.map(u => {
+                        const hasSubmitted = prog.submittedUserIds.includes(u.id);
+                        return (
+                          <span
+                            key={u.id}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                              fontSize: '0.725rem',
+                              fontWeight: 600,
+                              color: hasSubmitted ? '#34d399' : '#cbd5e1',
+                              background: hasSubmitted ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255,255,255,0.05)',
+                              border: hasSubmitted ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--border-subtle)',
+                              padding: '0.15rem 0.5rem',
+                              borderRadius: 'var(--radius-full)'
+                            }}
+                          >
+                            {hasSubmitted ? '✅' : '⏳'} {u.name}
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRoomId(room.id)}
+                      className="btn btn-secondary"
+                      style={{ padding: '0.3rem 0.65rem', fontSize: '0.725rem' }}
+                    >
+                      Pilih Lantai Ini
+                    </button>
                   </div>
 
                 </div>
